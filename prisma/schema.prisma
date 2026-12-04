@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Company {
+  id        String   @id @default(cuid())
+  name      String
+  industry  String
+  country   String
+  currency  String
+  businessType String
+  employees Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  periods   ReportingPeriod[]
+}
+
+model ReportingPeriod {
+  id String @id @default(cuid())
+  companyId String
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  year Int
+  financialJson String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@unique([companyId, year])
+}
+
+model SavedAnalysis {
+  id String @id @default(cuid())
+  companyId String
+  title String
+  dataJson String
+  createdAt DateTime @default(now())
+}
+
+model Scenario {
+  id String @id @default(cuid())
+  companyId String
+  name String
+  assumptionsJson String
+  resultsJson String
+  createdAt DateTime @default(now())
+}

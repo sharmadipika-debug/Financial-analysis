@@ -1,0 +1,22 @@
+import {describe,it,expect} from 'vitest';
+import {calculateFinancials,scenario,FinancialInput,getIndustryBenchmark,compareToBenchmark} from './finance';
+
+const base:FinancialInput={year:2025,grossSales:100000,returns:0,discounts:0,cogs:60000,operatingExpenses:20000,da:5000,interestExpense:3000,taxExpense:2000,otherOperatingIncome:0,nonOperatingIncome:0,cash:20000,receivables:15000,inventory:10000,otherCurrentAssets:5000,ppe:60000,otherNonCurrentAssets:10000,payables:10000,shortDebt:5000,otherCurrentLiabilities:5000,longDebt:20000,otherNonCurrentLiabilities:5000,shareCapital:50000,retainedEarnings:20000,otherEquity:5000,operatingCashFlow:12000,investingCashFlow:-5000,financingCashFlow:0,capex:4000,beginningCash:13000,openingAssets:130000,openingEquity:70000};
+
+describe('financial formulas',()=>{
+ it('calculates independent expected income statement values',()=>{const a=calculateFinancials(base);expect(a.netRevenue).toBe(100000);expect(a.grossProfit).toBe(40000);expect(a.operatingProfit).toBe(15000);expect(a.netProfit).toBe(10000)});
+ it('balances a valid balance sheet',()=>expect(calculateFinancials(base).balanceMismatch).toBe(0));
+ it('returns no ratio at zero revenue',()=>{const a=calculateFinancials({...base,grossSales:0,cogs:0,operatingExpenses:0,da:0,interestExpense:0,taxExpense:0});expect(a.netProfit).toBe(0);expect(a.margins.net).toBeNull()});
+ it('handles negative profit and negative equity',()=>{const a=calculateFinancials({...base,grossSales:1000,cogs:800,operatingExpenses:500,da:0,interestExpense:0,taxExpense:0,nonOperatingIncome:0,shareCapital:-1000,retainedEarnings:-500,otherEquity:0});expect(a.netProfit).toBe(-300);expect(a.ratios.debtToEquity).not.toBeNull()});
+ it('flags balance mismatch',()=>{const a=calculateFinancials({...base,ppe:1});expect(a.balanceMismatch).not.toBe(0)});
+ it('handles incomplete data without invented averages',()=>{const a=calculateFinancials({...base,openingAssets:undefined,openingEquity:undefined,receivables:0,inventory:0,payables:0});expect(a.ratios.assetTurnover).toBeNull();expect(a.ratios.receivablesTurnover).toBeNull()});
+ it('recalculates scenario assumptions',()=>{const s=scenario(base,{revenueGrowth:10,cogsChange:0,opexChange:0,interestChange:0,taxChange:0,capexChange:10});expect(s.netRevenue).toBeGreaterThan(base.grossSales);expect(s.freeCashFlow).toBeLessThan(8000)});
+ it('identifies profitable company with negative operating cash',()=>{const a=calculateFinancials({...base,operatingCashFlow:-1000});expect(a.netProfit).toBeGreaterThan(0);expect(a.insights.join(' ')).toContain('accounting-profitable')});
+ it('calculates EPS and P/E when market data is supplied',()=>{const a=calculateFinancials({...base,sharesOutstanding:1000,marketPricePerShare:20,dividendsPerShare:0.5});expect(a.ratios.earningsPerShare).toBe(10);expect(a.ratios.priceToEarnings).toBe(2);expect(a.ratios.dividendYield).toBe(2.5)});
+ it('uses an industry reference range and marks missing values unavailable',()=>{const benchmark=getIndustryBenchmark('Technology');expect(benchmark.netMargin[0]).toBeGreaterThan(0);expect(compareToBenchmark(null,benchmark.netMargin).label).toBe('Unavailable')});
+ it('calculates debt service coverage ratio from operating profit and explicit debt payments',()=>{const a=calculateFinancials({...base,debtServicePayments:5000});expect(a.ratios.debtServiceCoverage).toBeCloseTo(3)});
+ it('does not invent DSCR without debt payment information',()=>expect(calculateFinancials(base).ratios.debtServiceCoverage).toBeNull());
+ it('uses reported current and total balance-sheet amounts',()=>{const a=calculateFinancials({...base,reportedCurrentAssets:50000,reportedCurrentLiabilities:30000,reportedTotalAssets:200000,reportedTotalLiabilities:120000});expect(a.currentAssets).toBe(50000);expect(a.currentLiabilities).toBe(30000);expect(a.totalAssets).toBe(200000);expect(a.totalLiabilities).toBe(120000);expect(a.ratios.current).toBeCloseTo(1.6667)});
+ it('calculates ROE and ROA using net profit and average balance-sheet balances',()=>{const a=calculateFinancials({...base,openingAssets:999999,openingEquity:999999});expect(a.ratios.returnOnAssets).toBeCloseTo(10000/559999.5*100);expect(a.ratios.returnOnEquity).toBeCloseTo(10000/537499.5*100)});
+ it('uses exact reported net profit and total assets for Google-style ROA',()=>{const a=calculateFinancials({...base,reportedNetProfit:201239,reportedTotalAssets:546407,openingAssets:undefined});expect(a.netProfit).toBe(201239);expect(a.ratios.returnOnAssets).toBeCloseTo(201239/546407*100)});
+});

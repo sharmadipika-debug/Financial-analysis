@@ -1,0 +1,9 @@
+@import "tailwindcss";
+:root { --background:#f6f8fb; --foreground:#17233c; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--background); color:var(--foreground); font-family:Arial, Helvetica, sans-serif; }
+button,input,select { font:inherit; }
+.card { background:white; border:1px solid #e7eaf0; border-radius:14px; box-shadow:0 2px 8px rgba(31,45,71,.03); }
+.sidebar-link { display:flex; align-items:center; gap:10px; width:100%; border-radius:8px; padding:10px 12px; color:#667085; font-size:14px; }
+.sidebar-link.active,.sidebar-link:hover { background:#eef5ff; color:#2563eb; }
+.metric-value { font-size:22px; font-weight:750; letter-spacing:-.02em; }
