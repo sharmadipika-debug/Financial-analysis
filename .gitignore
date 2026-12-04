@@ -1,0 +1,20 @@
+# dependencies
+/node_modules/
+
+# Next.js build output
+/.next/
+/out/
+
+# environment variables
+.env
+.env.*
+!.env.example
+
+# local database and logs
+*.db
+*.sqlite
+*.log
+
+# OS and editor files
+.DS_Store
+.vscode/
